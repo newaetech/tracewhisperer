@@ -320,6 +320,7 @@ module tb();
             fast_fifo_mode = 1;
          else
             fast_fifo_mode = $urandom % 2;
+            //fast_fifo_mode = 0;
       `endif
       if (fast_fifo_mode)
          $display("Using fast FIFO read mode");
@@ -526,7 +527,8 @@ module tb();
 
 
    task wait_fifo_empty;
-      bit fifo_empty = 0;
+      bit fifo_empty;
+      fifo_empty = 0;
       while (fifo_empty == 0) begin
          read_byte(`MAIN_REG_SELECT, `REG_SNIFF_FIFO_STAT, 0, fifo_empty);
       end
@@ -534,7 +536,8 @@ module tb();
 
 
    task wait_fifo_not_empty;
-      bit fifo_empty = 1;
+      bit fifo_empty;
+      fifo_empty = 1;
       read_byte(`MAIN_REG_SELECT, `REG_SNIFF_FIFO_STAT, 0, fifo_empty);
       while (fifo_empty == 1) begin
          read_byte(`MAIN_REG_SELECT, `REG_SNIFF_FIFO_STAT, 0, fifo_empty);

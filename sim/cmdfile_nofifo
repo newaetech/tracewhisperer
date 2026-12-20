@@ -8,6 +8,8 @@
 ../hdl/mmcm_phaseshift_interface.v
 ../fpga-common/hdl/cdc_bus.v
 ../fpga-common/hdl/cdc_simple.v
+../fpga-common/hdl/async_resetFFstyle2.v
+../fpga-common/hdl/uart_rx.v
 ../phywhisperer-common/hardware/hdl/fe_capture_main.v
 ../phywhisperer-common/hardware/hdl/usb_reg_main.v
 ../phywhisperer-common/hardware/hdl/reg_main.v

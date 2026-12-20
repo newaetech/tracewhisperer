@@ -12,8 +12,8 @@ SWO_MODE = 0
 SWO_DIV = 3
 USB_CLOCK_PERIOD = 12
 TARGET_CLOCK_TRACE_PERIOD = 168
-TARGET_CLOCK_SWO_PERIOD = 0
-TRIGGER_CLOCK_PERIOD = 0
+TARGET_CLOCK_SWO_PERIOD = 10
+TRIGGER_CLOCK_PERIOD = 10
 TRACE_CLOCK_SEL = 0
 USB_CLOCK_SEL = 0
 LONGCORNER = 0
@@ -21,6 +21,22 @@ TIMESTAMPS_DISABLED = 0
 MAX_TIMESTAMP = 65535
 TIMEOUT= 30000
 DUMP=0
+
+ifeq ($(VIVADO_PATH),)
+  ifeq ($(OS), Windows_NT)
+    VIVADO_PATH=/mnt/c/Xilinx/Vivado/
+  else
+    UNAME_S := $(shell uname -s)
+    ifeq ($(UNAME_S),Linux)
+      VIVADO_PATH=/tools/Xilinx/Vivado/
+    endif
+    ifeq ($(UNAME_S),Darwin)
+      VIVADO_PATH=$(HOME)/tools/Xilinx/Vivado/
+    endif
+  endif
+endif
+
+VIVADO_VERSION=2020.2
 
 
 all: testcase compile run
@@ -38,6 +54,11 @@ compile:
 	-g2005-sv \
 	-Wportbind \
 	-Wselect-range \
+	-y/$(VIVADO_PATH)/$(VIVADO_VERSION)/ids_lite/ISE/verilog/src/unisims/ \
+	-gsupported-assertions \
+	-s tb \
+	-s glbl \
+	-DNOXILINXFIFO \
 	-I$(RUNDIR) \
 	-I../hdl \
 	-P tb.pDUMP=$(DUMP) \
@@ -75,6 +96,7 @@ lint:
 	-D__ICARUS__ \
 	-DNOFIFO \
 	--top-module tracewhisperer_top \
+	--no-timing \
 	2>&1 | tee lint.out \
 
 run:
