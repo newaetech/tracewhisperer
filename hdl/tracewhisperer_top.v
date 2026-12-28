@@ -362,7 +362,8 @@ module tracewhisperer_top #(
 
    `ifndef NOFIFO // for clean compilation
    fifo U_fifo (
-      .reset_i                  (fpga_reset),
+      .reset_usb                (fpga_reset),
+      .reset_fe                 (fpga_reset),
       .cwusb_clk                (clk_usb_buf),
       .fe_clk                   (fe_clk),
 

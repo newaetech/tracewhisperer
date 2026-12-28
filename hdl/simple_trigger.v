@@ -24,7 +24,6 @@
 module simple_trigger #(
    parameter pNUM_TRIGGER_WIDTH = 16
 )(
-   input  wire         reset_i,
    input  wire         fe_clk,
    input  wire         usb_clk, // debug only
    output reg          O_trigger,
@@ -46,12 +45,12 @@ module simple_trigger #(
 );
 
    (* ASYNC_REG = "TRUE" *) reg  trigger_enable_r;
-   reg  capturing_r;
+   reg  capturing_r = 1'b0;
    wire capture_done;
    wire capture_enable_start;
-   reg  capture_enable_reg;
-   reg  capture_enable_reg2;
-   reg  capture_enable_pulse;
+   reg  capture_enable_reg = 1'b0;
+   reg  capture_enable_reg2 = 1'b0;
+   reg  capture_enable_pulse = 1'b0;
    reg  arm_r;
    reg  last_trig;
 
@@ -85,28 +84,18 @@ module simple_trigger #(
    assign capture_done = I_capture_off? last_trig : !I_capturing & capturing_r;
 
    always @ (posedge fe_clk) begin
-      if (reset_i) begin
-         capturing_r <= 1'b0;
-         capture_enable_reg <= 1'b0;
-         capture_enable_reg2 <= 1'b0;
+      capturing_r <= I_capturing;
+      capture_enable_reg2 <= capture_enable_reg;
+
+      if (capture_enable_reg & !capture_enable_reg2)
+         capture_enable_pulse <= 1'b1;
+      else
          capture_enable_pulse <= 1'b0;
-      end
 
-      else begin
-         capturing_r <= I_capturing;
-         capture_enable_reg2 <= capture_enable_reg;
-
-         if (capture_enable_reg & !capture_enable_reg2)
-            capture_enable_pulse <= 1'b1;
-         else
-            capture_enable_pulse <= 1'b0;
-
-         if (capture_done)
-            capture_enable_reg <= 1'b0;
-         else if (I_match)
-            capture_enable_reg <= 1'b1;
-
-      end
+      if (capture_done)
+         capture_enable_reg <= 1'b0;
+      else if (I_match)
+         capture_enable_reg <= 1'b1;
    end
 
    assign capture_enable_start = I_match;

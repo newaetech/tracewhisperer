@@ -91,6 +91,7 @@ nofifo:
 lint:
 	verilator --lint-only -Wall \
 	-Wno-PINCONNECTEMPTY \
+	-Wno-PROCASSINIT \
 	-f cmdfile_nofifo \
 	-I../hdl \
 	-D__ICARUS__ \

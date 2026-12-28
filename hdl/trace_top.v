@@ -52,7 +52,7 @@ module trace_top #(
   input  wire                           reset_pin,
   output wire                           fpga_reset,
   input  wire                           I_external_arm,         // usb_clk clock domain
-  output reg                            flash_pattern,
+  output wire                           flash_pattern,
   input  wire [31:0]                    buildtime,
   output wire                           O_trace_en,
   output wire                           O_trace_capture_on,
@@ -438,16 +438,16 @@ module trace_top #(
    wire reset_sync_from_reg;
    wire timestamps_disable;
 
-   reg [25:0] timer_heartbeat;
-   reg freq_measure;
-   reg timer_heartbeat22r;
+   reg [25:0] timer_heartbeat = 26'd0;
+   reg freq_measure = 1'b0;
+   reg timer_heartbeat22r = 1'b0;
    wire freq_measure_trigger_clk;
    reg [31:0] trigger_frequency_int;
    reg [31:0] trigger_frequency;
    wire freq_measure_fe_clk;
    reg [31:0] fe_frequency_int;
    reg [31:0] fe_frequency;
-   reg capturing_r;
+   reg capturing_r = 1'b0;
 
    wire [7:0]   read_data_trace;
    wire [7:0]   read_data_trace_trigger_drp;
@@ -466,7 +466,6 @@ module trace_top #(
       .pSELECT                  (pTRACE_REG_SELECT),
       .pREGISTERED_READ         (pREGISTERED_READ)
    ) U_reg_trace (
-      .reset_i                  (reset), 
       .usb_clk                  (usb_clk), 
       .reg_address              (reg_address[7:0]), 
       .reg_bytecnt              (reg_bytecnt), 
@@ -659,7 +658,8 @@ module trace_top #(
       .pTIMESTAMP_SHORT_WIDTH   (pTIMESTAMP_SHORT_WIDTH),
       .pCAPTURE_LEN_WIDTH       (pCAPTURE_LEN_WIDTH)
    ) U_fe_capture_main (
-      .reset_i                  (reset), 
+      .reset_usb                (reset), 
+      .reset_fe                 (reset), 
       .cwusb_clk                (usb_clk),
       .fe_clk                   (fe_clk), 
       .fifo_rd_clk              (fifo_rd_clk),
@@ -876,7 +876,6 @@ module trace_top #(
        simple_trigger #(
           .pNUM_TRIGGER_WIDTH (pNUM_TRIGGER_WIDTH)
        ) U_simple_trigger (
-          .reset_i          (reset),
           .fe_clk           (fe_clk),
           .usb_clk          (usb_clk),
           .I_arm            (arm_fe),
@@ -893,25 +892,19 @@ module trace_top #(
        );
    `endif
 
+   reg flash_pattern_reg = 1'b0;
+   assign flash_pattern = flash_pattern_reg;
 
    // measure fe_clk and trigger_clk frequency: divide clock by 2^23 for frequency measurement
    always @(posedge usb_clk) begin
-      if (reset) begin
-         timer_heartbeat <= 26'b0;
-         timer_heartbeat22r <= 1'b0;
+      timer_heartbeat <= timer_heartbeat +  26'd1;
+      timer_heartbeat22r <= timer_heartbeat[22];
+      if (timer_heartbeat[22] && ~timer_heartbeat22r)
+         freq_measure <= 1'b1;
+      else
          freq_measure <= 1'b0;
-         flash_pattern <= 1'b0;
-      end 
-      else begin
-         timer_heartbeat <= timer_heartbeat +  26'd1;
-         timer_heartbeat22r <= timer_heartbeat[22];
-         if (timer_heartbeat[22] && ~timer_heartbeat22r)
-            freq_measure <= 1'b1;
-         else
-            freq_measure <= 1'b0;
-         if (timer_heartbeat[25])
-            flash_pattern <= ~timer_heartbeat[23];
-      end
+      if (timer_heartbeat[25])
+         flash_pattern_reg <= ~timer_heartbeat[23];
    end
 
    cdc_pulse U_freq_measure_trigger_clk (
@@ -950,12 +943,7 @@ module trace_top #(
       end
    end
 
-   always @(posedge fe_clk) begin
-       if (reset)
-           capturing_r <= 1'b0;
-       else
-           capturing_r <= capturing;
-   end
+   always @(posedge fe_clk) capturing_r <= capturing;
 
    assign capture_start = capturing && ~capturing_r;
    assign capture_done = ~capturing && capturing_r;

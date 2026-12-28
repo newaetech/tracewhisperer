@@ -86,19 +86,19 @@ module fe_capture_trace #(
     input  wire [pBUFFER_SIZE-1:0] I_mask5,
     input  wire [pBUFFER_SIZE-1:0] I_mask6,
     input  wire [pBUFFER_SIZE-1:0] I_mask7,
-    output reg  [7:0] O_trace_count0,
-    output reg  [7:0] O_trace_count1,
-    output reg  [7:0] O_trace_count2,
-    output reg  [7:0] O_trace_count3,
-    output reg  [7:0] O_trace_count4,
-    output reg  [7:0] O_trace_count5,
-    output reg  [7:0] O_trace_count6,
-    output reg  [7:0] O_trace_count7,
-    output reg  [pBUFFER_SIZE-1:0] O_matched_data,
+    output wire [7:0] O_trace_count0,
+    output wire [7:0] O_trace_count1,
+    output wire [7:0] O_trace_count2,
+    output wire [7:0] O_trace_count3,
+    output wire [7:0] O_trace_count4,
+    output wire [7:0] O_trace_count5,
+    output wire [7:0] O_trace_count6,
+    output wire [7:0] O_trace_count7,
+    output wire [pBUFFER_SIZE-1:0] O_matched_data,
 
     /* FIFO CONNECTIONS */
-    output reg [17:0] O_fifo_data,
-    output reg  O_fifo_wr,
+    output wire [17:0] O_fifo_data,
+    output wire O_fifo_wr,
 
     /* TRIGGER CONNECTIONS */
     output wire O_trigger_match,
@@ -111,25 +111,25 @@ module fe_capture_trace #(
 
 );
 
-   reg [pBUFFER_SIZE-1:0] buffer;
-   reg  synchronized;
-   reg  [2:0] valid_count;
-   reg  [2:0] trace_width_r;
+   reg [pBUFFER_SIZE-1:0] buffer = 0;
+   reg  synchronized = 1'b0;
+   reg  [2:0] valid_count = 3'd0;
+   reg  [2:0] trace_width_r = 3'd0;
    reg valid_buffer;   
    wire revbuffer_all_syncframes;
    wire revbuffer_stop_syncframes;
-   reg recording;
+   reg recording = 1'b0;
 
    wire match;
    wire [pMATCH_RULES-1:0] match_bits;
-   reg  [pMATCH_RULES-1:0] match_bits_r;
-   reg  [pMATCH_RULES-1:0] match_rule;
+   reg  [pMATCH_RULES-1:0] match_bits_r = 0;
+   reg  [pMATCH_RULES-1:0] match_rule = 0;
    wire [pBUFFER_SIZE-1:0] pattern[pMATCH_RULES-1:0];
    wire [pBUFFER_SIZE-1:0] mask[pMATCH_RULES-1:0];
-   reg  m3_trig_r;
-   reg  capturing_r;
+   reg  m3_trig_r = 1'b0;
+   reg  capturing_r = 1'b0;
 
-   (* ASYNC_REG = "TRUE" *) reg capture_raw;
+   (* ASYNC_REG = "TRUE" *) reg capture_raw = 1'b0;
    wire [8:0] swo_data_reg;
    wire reset_sync;
 
@@ -153,8 +153,8 @@ module fe_capture_trace #(
 
 
    assign O_fifo_fe_status = synchronized;
-   assign O_event = capture_raw? recording & valid_buffer : match;
-   assign O_data_cmd = capture_raw? `FE_FIFO_CMD_STAT : `FE_FIFO_CMD_DATA;
+   assign O_event = capture_raw ? recording & valid_buffer : match;
+   assign O_data_cmd = capture_raw ? `FE_FIFO_CMD_STAT : `FE_FIFO_CMD_DATA;
    assign O_max_short_timestamp = 2**`FE_FIFO_SHORTTIME_LEN-1;
 
    wire capture_now_pulse;
@@ -215,9 +215,7 @@ module fe_capture_trace #(
 
    // shift trace data into buffer:
    always @(posedge fe_clk) begin
-      if (reset)
-         buffer <= 0;
-      else if (I_swo_enable) begin
+      if (I_swo_enable) begin
          swo_data_ready_traceclk_r <= swo_data_ready_traceclk;
          if (swo_data_ready_traceclk) begin
             case (I_swo_data_bits)
@@ -253,33 +251,26 @@ module fe_capture_trace #(
 
    // Use sync packets to synchronize ourselves:
    always @(posedge fe_clk) begin
-      if (reset) begin
-         synchronized <= 1'b0;
-         valid_count <= 3'b0;
-         trace_width_r <= 3'b0;
-      end
+      if (I_swo_enable)
+         synchronized <= 1'b1;
       else begin
-         if (I_swo_enable)
-            synchronized <= 1'b1;
-         else begin
-            trace_width_r <= I_trace_width;
-            // allow synchronization to be re-established when trace width is
-            // changed (or forced manually):
-            if (reset_sync || (I_trace_width != trace_width_r)) begin
-               synchronized <= 1'b0;
-               valid_count <= 3'd0;
-            end
-            // this catches both half and full sync frames:
-            else if (~synchronized && 
-                     (revbuffer[pBUFFER_SIZE-1-:16] == 16'h7fff) && 
-                     (revbuffer[7:0] == 8'hff) // shorthand to ensure that buffer is full of sync frames
-                    ) begin        // TODO: hmm, above seems dangerously incomplete...
-               synchronized <= 1'b1;
-               valid_count <= 3'd1;
-            end
-            else if (synchronized)
-               valid_count <= valid_count + 1; // overflow ok and expected
+         trace_width_r <= I_trace_width;
+         // allow synchronization to be re-established when trace width is
+         // changed (or forced manually):
+         if (reset_sync || (I_trace_width != trace_width_r)) begin
+            synchronized <= 1'b0;
+            valid_count <= 3'd0;
          end
+         // this catches both half and full sync frames:
+         else if (~synchronized && 
+                  (revbuffer[pBUFFER_SIZE-1-:16] == 16'h7fff) && 
+                  (revbuffer[7:0] == 8'hff) // shorthand to ensure that buffer is full of sync frames
+                 ) begin        // TODO: hmm, above seems dangerously incomplete...
+            synchronized <= 1'b1;
+            valid_count <= 3'd1;
+         end
+         else if (synchronized)
+            valid_count <= valid_count + 1; // overflow ok and expected
       end
    end
 
@@ -370,12 +361,7 @@ module fe_capture_trace #(
    // NOTE: if pBUFFER_SIZE changes, this needs to change too. Can't think of a
    // better way to do this short of more complex parsing logic.
    always @(posedge fe_clk) begin
-      if (reset) begin
-         recording <= 1'b0;
-         //prepare_to_stop <= 1'b0;
-      end
-
-      else if (!capturing_r)
+      if (!capturing_r)
          recording <= 1'b0;
 
       else if (valid_buffer) begin
@@ -387,7 +373,6 @@ module fe_capture_trace #(
          else if (!revbuffer_all_syncframes || I_record_syncs)
             recording <= 1'b1;
       end
-
    end
 
 
@@ -401,98 +386,94 @@ module fe_capture_trace #(
 
    assign match = |match_bits;
 
+    reg [pBUFFER_SIZE-1:0] matched_data_reg;
+    assign O_matched_data = matched_data_reg;
 
     // Some addditional delay is required in case a long timestamp needs to be issued.
     // TODO: look if this can be reduced?
     always @ (posedge fe_clk) begin
-       if (reset) begin
-          match_bits_r <= 0;
-          m3_trig_r <= 0;
-          match_rule <= 0;
-          capturing_r <= 0;
-          O_matched_data <= 0;
-       end
-       else begin
-          m3_trig_r <= m3_trig;
-          match_bits_r <= match_bits;
-          capturing_r <= I_capturing;
-          if (match) begin
-             match_rule <= match_bits;
-             O_matched_data <= revbuffer;
-          end
+       m3_trig_r <= m3_trig;
+       match_bits_r <= match_bits;
+       capturing_r <= I_capturing;
+       if (match) begin
+          match_rule <= match_bits;
+          matched_data_reg <= revbuffer;
        end
     end
-
 
    reg [17:0] counter = 0;
    always @(posedge fe_clk) if (I_trace_test) counter <= counter + 1;
 
+   reg [17:0] fifo_data_reg;
+   reg fifo_wr_reg;
+   assign O_fifo_data = fifo_data_reg;
+   assign O_fifo_wr = fifo_wr_reg;
+
    // FIFO write logic.
    // note: could maybe get away with combinatorial logic here?
    always @(posedge fe_clk) begin
-      if (reset) begin
-         O_fifo_wr <= 1'b0;
-         O_fifo_data <= 0;
-         capture_raw <= 1'b0;
+      capture_raw <= I_capture_raw;
+      if (I_trace_test) begin
+         fifo_wr_reg <= I_fifo_wr;
+         fifo_data_reg <= counter;
       end
-      else begin
-         capture_raw <= I_capture_raw;
-         if (I_trace_test) begin
-            O_fifo_wr <= I_fifo_wr;
-            O_fifo_data <= counter;
-         end
-         else if (I_fifo_wr) begin
-            O_fifo_wr <= 1'b1;
-            O_fifo_data[`FE_FIFO_CMD_START +: `FE_FIFO_CMD_BIT_LEN] <= I_fifo_command;
-            case (I_fifo_command)
-               `FE_FIFO_CMD_DATA: begin
-                  O_fifo_data[`FE_FIFO_TIME_START +: `FE_FIFO_SHORTTIME_LEN] <= I_fifo_time[`FE_FIFO_SHORTTIME_LEN-1:0];
-                  O_fifo_data[`FE_FIFO_DATA_START +: `FE_FIFO_DATA_LEN] <= match_rule;
+      else if (I_fifo_wr) begin
+         fifo_wr_reg <= 1'b1;
+         fifo_data_reg[`FE_FIFO_CMD_START +: `FE_FIFO_CMD_BIT_LEN] <= I_fifo_command;
+         case (I_fifo_command)
+            `FE_FIFO_CMD_DATA: begin
+               fifo_data_reg[`FE_FIFO_TIME_START +: `FE_FIFO_SHORTTIME_LEN] <= I_fifo_time[`FE_FIFO_SHORTTIME_LEN-1:0];
+               fifo_data_reg[`FE_FIFO_DATA_START +: `FE_FIFO_DATA_LEN] <= match_rule;
+            end
+            `FE_FIFO_CMD_STAT: begin
+               fifo_data_reg[`FE_FIFO_TIME_START +: `FE_FIFO_SHORTTIME_LEN] <= I_fifo_time[`FE_FIFO_SHORTTIME_LEN-1:0];
+               if (I_swo_enable)
+                  fifo_data_reg[`FE_FIFO_DATA_START +: `FE_FIFO_DATA_LEN] <= revbuffer[55-:`FE_FIFO_DATA_LEN];
+               else begin
+                  // TODO: will need to adjust line below for different trace widths; for now assume 4-bit width
+                  if (trace_clock_sel)
+                     fifo_data_reg[`FE_FIFO_DATA_START +: `FE_FIFO_DATA_LEN] <= revbuffer[31-:`FE_FIFO_DATA_LEN];
+                  else
+                     fifo_data_reg[`FE_FIFO_DATA_START +: `FE_FIFO_DATA_LEN] <= revbuffer[43-:`FE_FIFO_DATA_LEN];
                end
-               `FE_FIFO_CMD_STAT: begin
-                  O_fifo_data[`FE_FIFO_TIME_START +: `FE_FIFO_SHORTTIME_LEN] <= I_fifo_time[`FE_FIFO_SHORTTIME_LEN-1:0];
-                  if (I_swo_enable)
-                     O_fifo_data[`FE_FIFO_DATA_START +: `FE_FIFO_DATA_LEN] <= revbuffer[55-:`FE_FIFO_DATA_LEN];
-                  else begin
-                     // TODO: will need to adjust line below for different trace widths; for now assume 4-bit width
-                     if (trace_clock_sel)
-                        O_fifo_data[`FE_FIFO_DATA_START +: `FE_FIFO_DATA_LEN] <= revbuffer[31-:`FE_FIFO_DATA_LEN];
-                     else
-                        O_fifo_data[`FE_FIFO_DATA_START +: `FE_FIFO_DATA_LEN] <= revbuffer[43-:`FE_FIFO_DATA_LEN];
-                  end
-               end
-               `FE_FIFO_CMD_TIME: begin
-                  O_fifo_data[`FE_FIFO_TIME_START +: `FE_FIFO_FULLTIME_LEN] <= I_fifo_time;
-               end
-            endcase
-         end
-         else
-            O_fifo_wr <= 1'b0;
+            end
+            `FE_FIFO_CMD_TIME: begin
+               fifo_data_reg[`FE_FIFO_TIME_START +: `FE_FIFO_FULLTIME_LEN] <= I_fifo_time;
+            end
+         endcase
       end
+      else
+         fifo_wr_reg <= 1'b0;
    end
+
+   reg [7:0] trace_count0_reg = 0;
+   reg [7:0] trace_count1_reg = 0;
+   reg [7:0] trace_count2_reg = 0;
+   reg [7:0] trace_count3_reg = 0;
+   reg [7:0] trace_count4_reg = 0;
+   reg [7:0] trace_count5_reg = 0;
+   reg [7:0] trace_count6_reg = 0;
+   reg [7:0] trace_count7_reg = 0;
+
+   assign O_trace_count0 = trace_count0_reg;
+   assign O_trace_count1 = trace_count1_reg;
+   assign O_trace_count2 = trace_count2_reg;
+   assign O_trace_count3 = trace_count3_reg;
+   assign O_trace_count4 = trace_count4_reg;
+   assign O_trace_count5 = trace_count5_reg;
+   assign O_trace_count6 = trace_count6_reg;
+   assign O_trace_count7 = trace_count7_reg;
 
    // count rule matches:
    always @(posedge fe_clk) begin
-      if (reset) begin
-         O_trace_count0 <= 0;
-         O_trace_count1 <= 0;
-         O_trace_count2 <= 0;
-         O_trace_count3 <= 0;
-         O_trace_count4 <= 0;
-         O_trace_count5 <= 0;
-         O_trace_count6 <= 0;
-         O_trace_count7 <= 0;
-      end
-      else begin
-         if (match_bits[0]) O_trace_count0 <= O_trace_count0 + 1;
-         if (match_bits[1]) O_trace_count1 <= O_trace_count1 + 1;
-         if (match_bits[2]) O_trace_count2 <= O_trace_count2 + 1;
-         if (match_bits[3]) O_trace_count3 <= O_trace_count3 + 1;
-         if (match_bits[4]) O_trace_count4 <= O_trace_count4 + 1;
-         if (match_bits[5]) O_trace_count5 <= O_trace_count5 + 1;
-         if (match_bits[6]) O_trace_count6 <= O_trace_count6 + 1;
-         if (match_bits[7]) O_trace_count7 <= O_trace_count7 + 1;
-      end
+      if (match_bits[0]) trace_count0_reg <= trace_count0_reg + 1;
+      if (match_bits[1]) trace_count1_reg <= trace_count1_reg + 1;
+      if (match_bits[2]) trace_count2_reg <= trace_count2_reg + 1;
+      if (match_bits[3]) trace_count3_reg <= trace_count3_reg + 1;
+      if (match_bits[4]) trace_count4_reg <= trace_count4_reg + 1;
+      if (match_bits[5]) trace_count5_reg <= trace_count5_reg + 1;
+      if (match_bits[6]) trace_count6_reg <= trace_count6_reg + 1;
+      if (match_bits[7]) trace_count7_reg <= trace_count7_reg + 1;
    end
 
 

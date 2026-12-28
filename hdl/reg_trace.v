@@ -30,8 +30,6 @@ module reg_trace #(
    parameter pSELECT = `TRACE_REG_SELECT,
    parameter pREGISTERED_READ = 1
 )(
-   input  wire         reset_i,
-
 // Interface to cw305_usb_reg_fe:
    input  wire                                  usb_clk,
    input  wire [7:0]                            reg_address,  // Address of register
@@ -45,10 +43,10 @@ module reg_trace #(
    input  wire                                  reg_addrvalid,   // Address valid flag
 
 // Interface to top level:
-   output reg  [4:0]                            O_clksettings,
-   output reg  [1:0]                            O_fe_clk_sel,
-   output reg                                   O_trace_en,
-   output reg  [7:0]                            O_trace_userio_dir,
+   output wire [4:0]                            O_clksettings,
+   output wire [1:0]                            O_fe_clk_sel,
+   output wire                                  O_trace_en,
+   output wire [7:0]                            O_trace_userio_dir,
 
 // Interface to trace_trigger:
    input  wire                                  I_synchronized,
@@ -56,31 +54,31 @@ module reg_trace #(
    input  wire [31:0]                           I_trigger_frequency,
    input  wire [31:0]                           I_fe_frequency,
 
-   output reg  [pMATCH_RULES-1:0]               O_pattern_enable,
-   output reg  [pMATCH_RULES-1:0]               O_pattern_trig_enable,
-   output reg  [2:0]                            O_trace_width,
-   output reg                                   O_soft_trig_passthru,
-   output reg                                   O_soft_trig_enable,
-   output reg                                   O_capture_raw,
-   output reg                                   O_record_syncs,
+   output wire [pMATCH_RULES-1:0]               O_pattern_enable,
+   output wire [pMATCH_RULES-1:0]               O_pattern_trig_enable,
+   output wire [2:0]                            O_trace_width,
+   output wire                                  O_soft_trig_passthru,
+   output wire                                  O_soft_trig_enable,
+   output wire                                  O_capture_raw,
+   output wire                                  O_record_syncs,
 
-   output reg  [pBUFFER_SIZE-1:0]               O_trace_pattern0,
-   output reg  [pBUFFER_SIZE-1:0]               O_trace_pattern1,
-   output reg  [pBUFFER_SIZE-1:0]               O_trace_pattern2,
-   output reg  [pBUFFER_SIZE-1:0]               O_trace_pattern3,
-   output reg  [pBUFFER_SIZE-1:0]               O_trace_pattern4,
-   output reg  [pBUFFER_SIZE-1:0]               O_trace_pattern5,
-   output reg  [pBUFFER_SIZE-1:0]               O_trace_pattern6,
-   output reg  [pBUFFER_SIZE-1:0]               O_trace_pattern7,
+   output wire [pBUFFER_SIZE-1:0]               O_trace_pattern0,
+   output wire [pBUFFER_SIZE-1:0]               O_trace_pattern1,
+   output wire [pBUFFER_SIZE-1:0]               O_trace_pattern2,
+   output wire [pBUFFER_SIZE-1:0]               O_trace_pattern3,
+   output wire [pBUFFER_SIZE-1:0]               O_trace_pattern4,
+   output wire [pBUFFER_SIZE-1:0]               O_trace_pattern5,
+   output wire [pBUFFER_SIZE-1:0]               O_trace_pattern6,
+   output wire [pBUFFER_SIZE-1:0]               O_trace_pattern7,
 
-   output reg  [pBUFFER_SIZE-1:0]               O_trace_mask0,
-   output reg  [pBUFFER_SIZE-1:0]               O_trace_mask1,
-   output reg  [pBUFFER_SIZE-1:0]               O_trace_mask2,
-   output reg  [pBUFFER_SIZE-1:0]               O_trace_mask3,
-   output reg  [pBUFFER_SIZE-1:0]               O_trace_mask4,
-   output reg  [pBUFFER_SIZE-1:0]               O_trace_mask5,
-   output reg  [pBUFFER_SIZE-1:0]               O_trace_mask6,
-   output reg  [pBUFFER_SIZE-1:0]               O_trace_mask7,
+   output wire [pBUFFER_SIZE-1:0]               O_trace_mask0,
+   output wire [pBUFFER_SIZE-1:0]               O_trace_mask1,
+   output wire [pBUFFER_SIZE-1:0]               O_trace_mask2,
+   output wire [pBUFFER_SIZE-1:0]               O_trace_mask3,
+   output wire [pBUFFER_SIZE-1:0]               O_trace_mask4,
+   output wire [pBUFFER_SIZE-1:0]               O_trace_mask5,
+   output wire [pBUFFER_SIZE-1:0]               O_trace_mask6,
+   output wire [pBUFFER_SIZE-1:0]               O_trace_mask7,
 
    input  wire [7:0]                            I_trace_count0,
    input  wire [7:0]                            I_trace_count1,
@@ -94,10 +92,10 @@ module reg_trace #(
    input  wire [pBUFFER_SIZE-1:0]               I_matched_data,
    input  wire [pBUFFER_SIZE-1:0]               I_revbuffer,
 
-   output reg                                   O_swo_enable,
-   output reg  [15:0]                           O_swo_bitrate_div,
-   output reg  [1:0]                            O_uart_stop_bits,
-   output reg  [3:0]                            O_uart_data_bits,
+   output wire                                  O_swo_enable,
+   output wire [15:0]                           O_swo_bitrate_div,
+   output wire [1:0]                            O_uart_stop_bits,
+   output wire [3:0]                            O_uart_data_bits,
    output wire                                  O_uart_parity_bit,
    output wire                                  O_uart_parity_enabled,
    output wire                                  O_uart_parity_accept_errors,
@@ -106,16 +104,16 @@ module reg_trace #(
     
    input wire  [22:0]                           I_fe_clock_count,
 
-   output reg                                   uart_reset,
+   output wire                                  uart_reset,
    input  wire [2:0]                            uart_state,
 
-   output reg                                   O_phase_load,
-   output reg  [15:0]                           O_phase_requested,
+   output wire                                  O_phase_load,
+   output wire [15:0]                           O_phase_requested,
    input  wire                                  I_phase_done,
    input  wire                                  I_phase_locked,
-   output reg                                   O_traceclk_shift_en,
+   output wire                                  O_traceclk_shift_en,
 
-   output reg                                   O_ramp_test,
+   output wire                                  O_ramp_test,
 
    output wire                                  selected
 
@@ -150,17 +148,17 @@ module reg_trace #(
          case (address)
             `REG_NAME:                  reg_read_data = name[reg_bytecnt[2:0]*8 +: 8];
             `REG_REV:                   reg_read_data = rev;
-            `REG_CLKSETTINGS:           reg_read_data = O_clksettings;
+            `REG_CLKSETTINGS:           reg_read_data = {3'b0, O_clksettings};
 
             `REG_PATTERN_ENABLE:        reg_read_data = O_pattern_enable;
             `REG_PATTERN_TRIG_ENABLE:   reg_read_data = O_pattern_trig_enable;
-            `REG_TRACE_WIDTH:           reg_read_data = O_trace_width;
-            `REG_SOFT_TRIG_PASSTHRU:    reg_read_data = O_soft_trig_passthru;
-            `REG_SOFT_TRIG_ENABLE:      reg_read_data = O_soft_trig_enable;
-            `REG_CAPTURE_RAW:           reg_read_data = O_capture_raw;
+            `REG_TRACE_WIDTH:           reg_read_data = {5'b0, O_trace_width};
+            `REG_SOFT_TRIG_PASSTHRU:    reg_read_data = {7'b0, O_soft_trig_passthru};
+            `REG_SOFT_TRIG_ENABLE:      reg_read_data = {7'b0, O_soft_trig_enable};
+            `REG_CAPTURE_RAW:           reg_read_data = {7'b0, O_capture_raw};
 
-            `REG_SYNCHRONIZED:          reg_read_data = I_synchronized;
-            `REG_STAT:                  reg_read_data = I_swo_cdc_overflow;
+            `REG_SYNCHRONIZED:          reg_read_data = {7'b0, I_synchronized};
+            `REG_STAT:                  reg_read_data = {7'b0, I_swo_cdc_overflow};
             `REG_TRIGGER_FREQ:          reg_read_data = I_trigger_frequency[reg_bytecnt[1:0]*8 +: 8];
             `REG_FE_FREQ:               reg_read_data = I_fe_frequency[reg_bytecnt[1:0]*8 +: 8];
 
@@ -184,22 +182,22 @@ module reg_trace #(
 
             `REG_TRACE_COUNT:           reg_read_data = trace_count[reg_bytecnt[2:0]*8 +: 8];
 
-            `REG_RECORD_SYNCS:          reg_read_data = O_record_syncs;
+            `REG_RECORD_SYNCS:          reg_read_data = {7'b0, O_record_syncs};
             `REG_MATCHED_DATA:          reg_read_data = I_matched_data[reg_bytecnt[2:0]*8 +: 8];
             `REG_BUFFER:                reg_read_data = I_revbuffer[reg_bytecnt[2:0]*8 +: 8];
 
-            `REG_SWO_ENABLE:            reg_read_data = O_swo_enable;
+            `REG_SWO_ENABLE:            reg_read_data = {7'b0, O_swo_enable};
             `REG_SWO_BITRATE_DIV:       reg_read_data = O_swo_bitrate_div[reg_bytecnt[0]*8 +: 8];
-            `REG_UART_STOP_BITS:        reg_read_data = O_uart_stop_bits;
-            `REG_UART_DATA_BITS:        reg_read_data = O_uart_data_bits;
-            `REG_UART_PARITY_SETTING:   reg_read_data = reg_uart_parity_setting;
+            `REG_UART_STOP_BITS:        reg_read_data = {6'b0, O_uart_stop_bits};
+            `REG_UART_DATA_BITS:        reg_read_data = {4'b0, O_uart_data_bits};
+            `REG_UART_PARITY_SETTING:   reg_read_data = {5'b0, reg_uart_parity_setting};
 
-            `REG_TRACE_EN:              reg_read_data = O_trace_en;
-            `REG_FE_CLOCK_SEL:          reg_read_data = O_fe_clk_sel;
+            `REG_TRACE_EN:              reg_read_data = {7'b0, O_trace_en};
+            `REG_FE_CLOCK_SEL:          reg_read_data = {6'b0, O_fe_clk_sel};
             `REG_FE_CLOCK_COUNT:        reg_read_data = fe_clock_count_extended[reg_bytecnt[1:0]*8 +: 8];
 
             `REG_TRACE_USERIO_DIR:      reg_read_data = O_trace_userio_dir;
-            `REG_UART:                  reg_read_data = uart_state;
+            `REG_UART:                  reg_read_data = {5'b0, uart_state};
 
             `REG_TRACECLK_PHASE:        reg_read_data = {6'b0, I_phase_locked, phase_done_reg};
             `REG_TRACECLK_SHIFT_EN:     reg_read_data = {7'b0, O_traceclk_shift_en};
@@ -231,127 +229,156 @@ module reg_trace #(
                          I_trace_count6,
                          I_trace_count7};
 
+   reg [4:0] clksettings_reg = 0;
+   reg [pMATCH_RULES-1:0] pattern_enable_reg = 0;
+   reg [pMATCH_RULES-1:0] pattern_trig_enable_reg = 0;
+   reg [2:0] trace_width_reg = 4;    // default to 4-lane operation, matching default FW setting
+   reg soft_trig_passthru_reg = 1;
+   reg soft_trig_enable_reg = 1;
+   reg capture_raw_reg = 1;
+   reg [pBUFFER_SIZE-1:0] trace_pattern0_reg = 0;
+   reg [pBUFFER_SIZE-1:0] trace_pattern1_reg = 0;
+   reg [pBUFFER_SIZE-1:0] trace_pattern2_reg = 0;
+   reg [pBUFFER_SIZE-1:0] trace_pattern3_reg = 0;
+   reg [pBUFFER_SIZE-1:0] trace_pattern4_reg = 0;
+   reg [pBUFFER_SIZE-1:0] trace_pattern5_reg = 0;
+   reg [pBUFFER_SIZE-1:0] trace_pattern6_reg = 0;
+   reg [pBUFFER_SIZE-1:0] trace_pattern7_reg = 0;
+   reg [pBUFFER_SIZE-1:0] trace_mask0_reg = {pBUFFER_SIZE{1'b1}};
+   reg [pBUFFER_SIZE-1:0] trace_mask1_reg = {pBUFFER_SIZE{1'b1}};
+   reg [pBUFFER_SIZE-1:0] trace_mask2_reg = {pBUFFER_SIZE{1'b1}};
+   reg [pBUFFER_SIZE-1:0] trace_mask3_reg = {pBUFFER_SIZE{1'b1}};
+   reg [pBUFFER_SIZE-1:0] trace_mask4_reg = {pBUFFER_SIZE{1'b1}};
+   reg [pBUFFER_SIZE-1:0] trace_mask5_reg = {pBUFFER_SIZE{1'b1}};
+   reg [pBUFFER_SIZE-1:0] trace_mask6_reg = {pBUFFER_SIZE{1'b1}};
+   reg [pBUFFER_SIZE-1:0] trace_mask7_reg = {pBUFFER_SIZE{1'b1}};
+   reg [15:0] swo_bitrate_div_reg = 7;
+   reg swo_enable_reg = 0;
+   reg [1:0] uart_stop_bits_reg = 1;
+   reg [3:0] uart_data_bits_reg = 8;
+   reg record_syncs_reg = 0;
+   reg [1:0] fe_clk_sel_reg = 2; // default to USB
+   reg trace_en_reg = 0;
+   reg [7:0] trace_userio_dir_reg = 8'b00000011; // 7-4:trace data inputs; 3:nRESET; 2:TDO/SWO; 1-0:outputs for JTAG to SWD switching
+   reg phase_load_reg = 0;
+   reg [15:0] phase_requested_reg = 0;
+   reg traceclk_shift_en_reg = 0;
+   reg ramp_test_reg = 0;
+   reg uart_reset_reg = 0;
+
+   assign O_clksettings         = clksettings_reg;
+   assign O_pattern_enable      = pattern_enable_reg;
+   assign O_pattern_trig_enable = pattern_trig_enable_reg;
+   assign O_trace_width         = trace_width_reg;
+   assign O_soft_trig_passthru  = soft_trig_passthru_reg;
+   assign O_soft_trig_enable    = soft_trig_enable_reg;
+   assign O_capture_raw         = capture_raw_reg;
+   assign O_trace_pattern0      = trace_pattern0_reg;
+   assign O_trace_pattern1      = trace_pattern1_reg;
+   assign O_trace_pattern2      = trace_pattern2_reg;
+   assign O_trace_pattern3      = trace_pattern3_reg;
+   assign O_trace_pattern4      = trace_pattern4_reg;
+   assign O_trace_pattern5      = trace_pattern5_reg;
+   assign O_trace_pattern6      = trace_pattern6_reg;
+   assign O_trace_pattern7      = trace_pattern7_reg;
+   assign O_trace_mask0         = trace_mask0_reg;
+   assign O_trace_mask1         = trace_mask1_reg;
+   assign O_trace_mask2         = trace_mask2_reg;
+   assign O_trace_mask3         = trace_mask3_reg;
+   assign O_trace_mask4         = trace_mask4_reg;
+   assign O_trace_mask5         = trace_mask5_reg;
+   assign O_trace_mask6         = trace_mask6_reg;
+   assign O_trace_mask7         = trace_mask7_reg;
+   assign O_swo_bitrate_div     = swo_bitrate_div_reg;
+   assign O_swo_enable          = swo_enable_reg;
+   assign O_uart_stop_bits      = uart_stop_bits_reg;
+   assign O_uart_data_bits      = uart_data_bits_reg;
+   assign O_record_syncs        = record_syncs_reg;
+   assign O_fe_clk_sel          = fe_clk_sel_reg;
+   assign O_trace_en            = trace_en_reg;
+   assign O_trace_userio_dir    = trace_userio_dir_reg;
+   assign O_phase_load          = phase_load_reg;
+   assign O_phase_requested     = phase_requested_reg;
+   assign O_traceclk_shift_en   = traceclk_shift_en_reg;
+   assign O_ramp_test           = ramp_test_reg;
+   assign uart_reset            = uart_reset_reg;
+
 
    //////////////////////////////////
    // write logic (USB clock domain):
    //////////////////////////////////
    always @(posedge usb_clk) begin
-      if (reset_i) begin
-         O_clksettings <= 0;
-         O_pattern_enable <= 0;
-         O_pattern_trig_enable <= 0;
-         O_trace_width <= 4;    // default to 4-lane operation, matching default FW setting
-         O_soft_trig_passthru <= 1;
-         O_soft_trig_enable <= 1;
-         O_capture_raw <= 1;
-         O_trace_pattern0 <= 0;
-         O_trace_pattern1 <= 0;
-         O_trace_pattern2 <= 0;
-         O_trace_pattern3 <= 0;
-         O_trace_pattern4 <= 0;
-         O_trace_pattern5 <= 0;
-         O_trace_pattern6 <= 0;
-         O_trace_pattern7 <= 0;
-         O_trace_mask0 <= {pBUFFER_SIZE{1'b1}};
-         O_trace_mask1 <= {pBUFFER_SIZE{1'b1}};
-         O_trace_mask2 <= {pBUFFER_SIZE{1'b1}};
-         O_trace_mask3 <= {pBUFFER_SIZE{1'b1}};
-         O_trace_mask4 <= {pBUFFER_SIZE{1'b1}};
-         O_trace_mask5 <= {pBUFFER_SIZE{1'b1}};
-         O_trace_mask6 <= {pBUFFER_SIZE{1'b1}};
-         O_trace_mask7 <= {pBUFFER_SIZE{1'b1}};
-         O_swo_bitrate_div <= 7;
-         O_swo_enable <= 0;
-         O_uart_stop_bits <= 1;
-         O_uart_data_bits <= 8;
-         reg_uart_parity_setting <= 3'd0;
-         O_record_syncs <= 0;
-         O_fe_clk_sel <= 2; // default to USB
-         reset_sync <= 0;
-         reset_sync_r <= 0;
-         uart_reset <= 0;
-         O_trace_en <= 0;
-         O_trace_userio_dir <= 8'b00000011; // 7-4:trace data inputs; 3:nRESET; 2:TDO/SWO; 1-0:outputs for JTAG to SWD switching
-         O_phase_load <= 0;
-         O_phase_requested <= 0;
-         O_traceclk_shift_en <= 0;
-         O_ramp_test <= 0;
+      if (selected && reg_write) begin
+         case (address)
+            `REG_CLKSETTINGS:        clksettings_reg <= write_data;
+
+            `REG_PATTERN_ENABLE:     pattern_enable_reg <= write_data[pMATCH_RULES-1:0];
+            `REG_PATTERN_TRIG_ENABLE:pattern_trig_enable_reg <= write_data[pMATCH_RULES-1:0];
+            `REG_TRACE_WIDTH:        trace_width_reg <= write_data[2:0];
+            `REG_SOFT_TRIG_PASSTHRU: soft_trig_passthru_reg <= write_data[0];
+            `REG_SOFT_TRIG_ENABLE:   soft_trig_enable_reg <= write_data[0];
+            `REG_CAPTURE_RAW:        capture_raw_reg <= write_data[0];
+            `REG_RECORD_SYNCS:       record_syncs_reg <= write_data[0];
+
+            `REG_TRACE_PATTERN0:     trace_pattern0_reg[reg_bytecnt[2:0]*8 +: 8] <= write_data;
+            `REG_TRACE_PATTERN1:     trace_pattern1_reg[reg_bytecnt[2:0]*8 +: 8] <= write_data;
+            `REG_TRACE_PATTERN2:     trace_pattern2_reg[reg_bytecnt[2:0]*8 +: 8] <= write_data;
+            `REG_TRACE_PATTERN3:     trace_pattern3_reg[reg_bytecnt[2:0]*8 +: 8] <= write_data;
+            `REG_TRACE_PATTERN4:     trace_pattern4_reg[reg_bytecnt[2:0]*8 +: 8] <= write_data;
+            `REG_TRACE_PATTERN5:     trace_pattern5_reg[reg_bytecnt[2:0]*8 +: 8] <= write_data;
+            `REG_TRACE_PATTERN6:     trace_pattern6_reg[reg_bytecnt[2:0]*8 +: 8] <= write_data;
+            `REG_TRACE_PATTERN7:     trace_pattern7_reg[reg_bytecnt[2:0]*8 +: 8] <= write_data;
+
+            `REG_TRACE_MASK0:        trace_mask0_reg[reg_bytecnt[2:0]*8 +: 8] <= write_data;
+            `REG_TRACE_MASK1:        trace_mask1_reg[reg_bytecnt[2:0]*8 +: 8] <= write_data;
+            `REG_TRACE_MASK2:        trace_mask2_reg[reg_bytecnt[2:0]*8 +: 8] <= write_data;
+            `REG_TRACE_MASK3:        trace_mask3_reg[reg_bytecnt[2:0]*8 +: 8] <= write_data;
+            `REG_TRACE_MASK4:        trace_mask4_reg[reg_bytecnt[2:0]*8 +: 8] <= write_data;
+            `REG_TRACE_MASK5:        trace_mask5_reg[reg_bytecnt[2:0]*8 +: 8] <= write_data;
+            `REG_TRACE_MASK6:        trace_mask6_reg[reg_bytecnt[2:0]*8 +: 8] <= write_data;
+            `REG_TRACE_MASK7:        trace_mask7_reg[reg_bytecnt[2:0]*8 +: 8] <= write_data;
+            `REG_SWO_ENABLE:         swo_enable_reg <= write_data[0];
+            `REG_SWO_BITRATE_DIV:    swo_bitrate_div_reg[reg_bytecnt[0]*8 +: 8] <= write_data;
+            `REG_UART_STOP_BITS:     uart_stop_bits_reg <= write_data[1:0];
+            `REG_UART_DATA_BITS:     uart_data_bits_reg <= write_data[3:0];
+            `REG_UART_PARITY_SETTING:reg_uart_parity_setting <= write_data[2:0];
+            `REG_FE_CLOCK_SEL:       fe_clk_sel_reg <= write_data[1:0];
+            `REG_TRACE_EN:           trace_en_reg <= write_data[0];
+            `REG_TRACE_USERIO_DIR:   trace_userio_dir_reg <= write_data;
+            `REG_TRACECLK_SHIFT_EN:  traceclk_shift_en_reg <= write_data[0];
+            `REG_TRACE_TEST:         ramp_test_reg <= write_data[0];
+
+         endcase
       end
 
-      else begin
-         if (selected && reg_write) begin
-            case (address)
-               `REG_CLKSETTINGS:        O_clksettings <= write_data;
+      // RESYNC register is special:
+      if (selected && reg_write && (address == `REG_TRACE_RESET_SYNC))
+         reset_sync <= 1'b1;
+      else 
+         reset_sync <= 1'b0;
+      reset_sync_r <= reset_sync;
 
-               `REG_PATTERN_ENABLE:     O_pattern_enable <= write_data[pMATCH_RULES-1:0];
-               `REG_PATTERN_TRIG_ENABLE:O_pattern_trig_enable <= write_data[pMATCH_RULES-1:0];
-               `REG_TRACE_WIDTH:        O_trace_width <= write_data[2:0];
-               `REG_SOFT_TRIG_PASSTHRU: O_soft_trig_passthru <= write_data[0];
-               `REG_SOFT_TRIG_ENABLE:   O_soft_trig_enable <= write_data[0];
-               `REG_CAPTURE_RAW:        O_capture_raw <= write_data[0];
-               `REG_RECORD_SYNCS:       O_record_syncs <= write_data[0];
+      // REG_UART register is special:
+      if (selected && reg_write && (address == `REG_UART))
+         uart_reset_reg <= 1'b1;
+      else 
+         uart_reset_reg <= 1'b0;
 
-               `REG_TRACE_PATTERN0:     O_trace_pattern0[reg_bytecnt[2:0]*8 +: 8] <= write_data;
-               `REG_TRACE_PATTERN1:     O_trace_pattern1[reg_bytecnt[2:0]*8 +: 8] <= write_data;
-               `REG_TRACE_PATTERN2:     O_trace_pattern2[reg_bytecnt[2:0]*8 +: 8] <= write_data;
-               `REG_TRACE_PATTERN3:     O_trace_pattern3[reg_bytecnt[2:0]*8 +: 8] <= write_data;
-               `REG_TRACE_PATTERN4:     O_trace_pattern4[reg_bytecnt[2:0]*8 +: 8] <= write_data;
-               `REG_TRACE_PATTERN5:     O_trace_pattern5[reg_bytecnt[2:0]*8 +: 8] <= write_data;
-               `REG_TRACE_PATTERN6:     O_trace_pattern6[reg_bytecnt[2:0]*8 +: 8] <= write_data;
-               `REG_TRACE_PATTERN7:     O_trace_pattern7[reg_bytecnt[2:0]*8 +: 8] <= write_data;
-
-               `REG_TRACE_MASK0:        O_trace_mask0[reg_bytecnt[2:0]*8 +: 8] <= write_data;
-               `REG_TRACE_MASK1:        O_trace_mask1[reg_bytecnt[2:0]*8 +: 8] <= write_data;
-               `REG_TRACE_MASK2:        O_trace_mask2[reg_bytecnt[2:0]*8 +: 8] <= write_data;
-               `REG_TRACE_MASK3:        O_trace_mask3[reg_bytecnt[2:0]*8 +: 8] <= write_data;
-               `REG_TRACE_MASK4:        O_trace_mask4[reg_bytecnt[2:0]*8 +: 8] <= write_data;
-               `REG_TRACE_MASK5:        O_trace_mask5[reg_bytecnt[2:0]*8 +: 8] <= write_data;
-               `REG_TRACE_MASK6:        O_trace_mask6[reg_bytecnt[2:0]*8 +: 8] <= write_data;
-               `REG_TRACE_MASK7:        O_trace_mask7[reg_bytecnt[2:0]*8 +: 8] <= write_data;
-               `REG_SWO_ENABLE:         O_swo_enable <= write_data[0];
-               `REG_SWO_BITRATE_DIV:    O_swo_bitrate_div[reg_bytecnt[0]*8 +: 8] <= write_data;
-               `REG_UART_STOP_BITS:     O_uart_stop_bits <= write_data[1:0];
-               `REG_UART_DATA_BITS:     O_uart_data_bits <= write_data[3:0];
-               `REG_UART_PARITY_SETTING:reg_uart_parity_setting <= write_data[2:0];
-               `REG_FE_CLOCK_SEL:       O_fe_clk_sel <= write_data[1:0];
-               `REG_TRACE_EN:           O_trace_en <= write_data[0];
-               `REG_TRACE_USERIO_DIR:   O_trace_userio_dir <= write_data;
-               `REG_TRACECLK_SHIFT_EN:  O_traceclk_shift_en <= write_data[0];
-               `REG_TRACE_TEST:         O_ramp_test <= write_data[0];
-
-            endcase
-         end
-
-         // RESYNC register is special:
-         if (selected && reg_write && (address == `REG_TRACE_RESET_SYNC))
-            reset_sync <= 1'b1;
-         else 
-            reset_sync <= 1'b0;
-         reset_sync_r <= reset_sync;
-
-         // REG_UART register is special:
-         if (selected && reg_write && (address == `REG_UART))
-            uart_reset <= 1'b1;
-         else 
-            uart_reset <= 1'b0;
-
-         // REG_TRACECLK_PHASE register is special:
-         if (selected && reg_write && (address == `REG_TRACECLK_PHASE)) begin
-            O_phase_requested[reg_bytecnt[0]*8 +: 8] <= write_data;
-            if (reg_bytecnt == 1)
-                O_phase_load <= 1'b1;
-            else
-                O_phase_load <= 1'b0;
-         end
-         else 
-             O_phase_load <= 1'b0;
-         if (O_phase_load)
-             phase_done_reg <= 1'b0;
-         else if (I_phase_done)
-             phase_done_reg <= 1'b1;
-
-
+      // REG_TRACECLK_PHASE register is special:
+      if (selected && reg_write && (address == `REG_TRACECLK_PHASE)) begin
+         phase_requested_reg[reg_bytecnt[0]*8 +: 8] <= write_data;
+         if (reg_bytecnt == 1)
+             phase_load_reg <= 1'b1;
+         else
+             phase_load_reg <= 1'b0;
       end
+      else 
+          phase_load_reg <= 1'b0;
+      if (phase_load_reg)
+          phase_done_reg <= 1'b0;
+      else if (I_phase_done)
+          phase_done_reg <= 1'b1;
+
    end
 
    assign O_reset_sync = reset_sync & ~reset_sync_r;
